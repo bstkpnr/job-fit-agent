@@ -9,10 +9,13 @@ INSTRUCTION = (
     "Sadece ilanda yazanı kullan, ilanda olmayan bir bilgiyi uydurma."
 )
 
-# Test bloklarında kullanılan kurgusal örnek ilan (repoda tek ilan bu)
-EXAMPLE_JOB_POSTING = (
-    Path(__file__).resolve().parents[2] / "jobs" / "example.txt"
-).read_text(encoding="utf-8")
+# Kurgusal örnek ilan (repodaki tek ilan). Import anında değil, çağrılınca okunur:
+# Docker imajında jobs/ yok, modül düzeyinde okumak API'yi açılışta çökertir.
+EXAMPLE_PATH = Path(__file__).resolve().parents[2] / "jobs" / "example.txt"
+
+
+def load_example() -> str:
+    return EXAMPLE_PATH.read_text(encoding="utf-8")
 
 
 def extract(text: str) -> JobPosting:
@@ -24,4 +27,4 @@ def extract(text: str) -> JobPosting:
 
 
 if __name__ == "__main__":
-    print(extract(EXAMPLE_JOB_POSTING))
+    print(extract(load_example()))

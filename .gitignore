@@ -19,3 +19,4 @@ cikti.txt
 jobs/*
 !jobs/example.txt
 reports/*
+.DS_Store

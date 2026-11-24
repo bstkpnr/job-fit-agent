@@ -1,10 +1,18 @@
 # job-fit-agent
 
-Bir iş ilanını okuyup adayın profiliyle karşılaştıran bir yapay zekâ agent'ı. İlandaki her beceri için adayda **var**, **kısmen** ya da **yok** kararı verir, kısa bir gerekçe yazar ve eksikler için bir çalışma planı çıkarır.
+Bir iş ilanını okuyup adayın profiliyle karşılaştıran bir yapay zekâ agent'ı. İlandaki her beceri için adayda **var**, **kısmen** ya da **yok** kararı verir, kısa bir gerekçe yazar, 0-100 arası bir uyum skoru hesaplar ve eksikler için bir çalışma planı çıkarır.
 
-LangGraph, Claude (Anthropic) ve Pydantic ile geliştirildi.
+LangGraph, Claude (Anthropic), Pydantic ve FastAPI ile geliştirildi.
 
-**Demo:** [bstkpnr.github.io/job-fit-agent](https://bstkpnr.github.io/job-fit-agent/): 6 gerçek ilanın (şirket adları gizlenmiş) raporları. Demo `demo/` klasöründe (Vite + React); veri `export_demo.py` ile üretilir, `demo/` değişince GitHub Actions otomatik deploy eder.
+**Canlı demo:** [job-fit-agent-liart.vercel.app](https://job-fit-agent-liart.vercel.app/): 6 gerçek ilanın raporları (şirket adları gizlendi). Demo `demo/` klasöründe (Vite + React), veri `export_demo.py` ile üretilir, Vercel'e deploy edilir.
+
+## Öne çıkanlar
+
+- **İki aşamalı eşleştirme:** embedding ile hızlı ön eleme, son kararı LLM veriyor
+- **Kesin işleri kod yapıyor:** uyum skoru, sıralama ve öncelik sınırı modele sorulmuyor, kodla hesaplanıyor
+- **Ölçülüyor:** 29 becerilik golden set ile doğruluk ve tutarlılık eval'i
+- **Her yerden kullanılabiliyor:** komut satırı, Claude Desktop (MCP), HTTP API, Docker ve e-posta (n8n)
+- **Gizlilik:** gerçek ilanlar ve raporlar repoya girmiyor, demo verisi şirket adı sızıntısına karşı kontrol ediliyor
 
 ## Nasıl çalışır?
 
@@ -50,11 +58,12 @@ LoRA                 → yok                      Adaylar LoRA ile ilgili değil
 | `score.py` | 0-100 uyum skoru (kodla hesaplanır, modele sorulmaz) ve düşük güven işareti |
 | `rank.py` | Raporlardaki ilanları uyum skoruna göre sıralar |
 | `api.py` | `POST /analyze` endpoint'i (FastAPI, API anahtarı korumalı) |
+| `Dockerfile` | API'yi container olarak paketler |
 | `n8n/job-fit-email.json` | E-postayla gelen ilanı analiz edip cevap gönderen n8n workflow'u |
 
 ## Kurulum
 
-[uv](https://docs.astral.sh/uv/) gerekli.
+[uv](https://docs.astral.sh/uv/) gerekli (Docker ile çalıştıracaksan sadece Docker yeterli).
 
 ```bash
 git clone https://github.com/bstkpnr/job-fit-agent.git
@@ -127,9 +136,20 @@ Sunucuyu başlat:
 uv run --env-file .env uvicorn job_fit_agent.api:app
 ```
 
-`POST /analyze` gövdesinde `{"job_text": "..."}` alır (200–20.000 karakter), `X-API-Key` header'ı ister. Cevapta `job`, `comparison`, `plan`, `score` ve e-postaya konmaya hazır `markdown` alanları döner. Doküman ve deneme ekranı: http://127.0.0.1:8000/docs
+`POST /analyze` gövdesinde `{"job_text": "..."}` alır (200–20.000 karakter), `X-API-Key` header'ı ister. Cevapta `job`, `comparison`, `plan`, `score` ve e-postaya konmaya hazır `markdown` alanları döner. Doküman ve deneme ekranı: http://127.0.0.1:8000/docs. Sunucunun ayakta olup olmadığını anahtarsız `GET /health` ile kontrol edebilirsin.
 
 Endpoint düz `def` ile yazıldı, `async def` değil: analiz ~25 sn bloklayan bir çağrı; düz `def` ayrı bir thread'de çalıştığı için sunucu bu sırada başka isteklere cevap vermeye devam eder.
+
+### Docker
+
+API'yi container içinde çalıştırmak için (`.env` imaja kopyalanmaz, çalışırken verilir):
+
+```bash
+docker build -t job-fit-agent .
+docker run --env-file .env -p 8000:8000 job-fit-agent
+```
+
+İlk açılışta embedding modeli indirildiği için API yaklaşık 1 dakika sonra hazır olur. `jobs/`, `reports/`, `demo/` ve `.env` imaja girmez (`.dockerignore`).
 
 ### E-postayla kullanmak (n8n)
 
@@ -141,7 +161,7 @@ Kendine konusu "ilan" olan bir e-posta atıp gövdeye ilan metnini yapıştırı
 
 Kurulum:
 
-1. API sunucusunu başlat (yukarıdaki bölüm) ve n8n'i çalıştır: `npx n8n` → http://localhost:5678
+1. API sunucusunu başlat (yukarıdaki bölümler, uv ya da Docker) ve n8n'i çalıştır: `npx n8n` → http://localhost:5678
 2. Gmail'de [uygulama şifresi](https://myaccount.google.com/apppasswords) oluştur (2 adımlı doğrulama açık olmalı). Normal Gmail şifren değil, bu şifre kullanılır.
 3. n8n'de **Import from File** ile `n8n/job-fit-email.json` dosyasını aç.
 4. `SENIN_ADRESIN@gmail.com` yazan 3 yeri kendi adresinle değiştir: Gmail node'undaki `FROM` filtresi, cevap e-postasının From ve To alanları. `FROM` filtresi önemli: o olmazsa sana "ilan" konulu e-posta gönderen herkes ücretli bir analiz başlatabilir.
@@ -171,11 +191,11 @@ Notlar:
 uv run --env-file .env python src/job_fit_agent/eval_compare.py
 ```
 
-Karşılaştırma adımı, elle etiketlenmiş 12 beceri üzerinde 3 kez çalıştırılır. Doğruluk (golden set ile uyuşan cevaplar) ve tutarlılık (3 çalıştırmada aynı cevabı alan beceriler) ayrı ayrı raporlanır.
+Karşılaştırma adımı, elle etiketlenmiş 29 beceri (`evals/golden.json`) üzerinde 3 kez çalıştırılır. Doğruluk (golden set ile uyuşan cevaplar) ve tutarlılık (3 çalıştırmada aynı cevabı alan beceriler) ayrı ayrı raporlanır.
 
 ### Sonuçlar (eval)
 
-Sonuçlar: doğruluk %33 → %75 → **%94**, tutarlılık **%83**. İlk turdaki hataların çoğu modelden değil, profildeki eksik veriden geliyordu. Süreç [Gün 10 yazısında](https://medium.com/@bstkpnr/ai-engineer-oluyoruz-agent%C4%B1-%C3%B6l%C3%A7mek-ce413f564a16?postPublishedType=initial) anlatılıyor.
+Sonuçlar: doğruluk %33 → %75 → **%94**, tutarlılık **%83**. İlk turdaki hataların çoğu modelden değil, profildeki eksik veriden geliyordu. Golden set 29 beceriye genişletildikten sonraki son ölçüm: doğruluk **%100** (87/87), tutarlılık **%100** (29/29). Süreç [Gün 10 yazısında](https://medium.com/@bstkpnr/ai-engineer-oluyoruz-agent%C4%B1-%C3%B6l%C3%A7mek-ce413f564a16?postPublishedType=initial) anlatılıyor.
 
 ## Yol haritası
 
@@ -193,3 +213,4 @@ Sonuçlar: doğruluk %33 → %75 → **%94**, tutarlılık **%83**. İlk turdaki
 - [x] Anonim demo sayfası (`demo/`)
 - [x] HTTP API (`/analyze`)
 - [x] E-postayla analiz (n8n)
+- [x] Docker imajı

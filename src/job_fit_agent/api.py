@@ -58,3 +58,9 @@ def analyze_job(req: AnalyzeRequest) -> AnalyzeResponse:
         score=fit_score(job, comparison, my_profile),
         markdown=to_markdown(job, comparison, plan),
     )
+
+
+# Anahtarsız: sadece sunucunun ayakta olduğunu söyler, para harcamaz
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
