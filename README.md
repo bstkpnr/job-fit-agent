@@ -48,7 +48,7 @@ LoRA                 → yok                      Adaylar LoRA ile ilgili değil
 | `graph.py` | LangGraph akışı ve komut satırı girişi |
 | `plan.py` | Eksik becerilerden çalışma planı çıkarır |
 | `report.py` | Sonucu Markdown rapora çevirir |
-| `profile.py` | Aday profili |
+| `profile.py` | Aday profilini JSON dosyasından okur ve doğrular |
 | `match.py` | `fastembed` ile becerileri anlamsal olarak eşleştirir |
 | `compare.py` | Embedding adaylarını LLM ile değerlendirir |
 | `eval_compare.py` | Karşılaştırma adımını golden set ile ölçer (doğruluk ve tutarlılık) |
@@ -91,7 +91,19 @@ uv run --env-file .env python src/job_fit_agent/graph.py jobs/example.txt
 
 İlk çalıştırmada embedding modeli (`paraphrase-multilingual-MiniLM-L12-v2`) indirilir.
 
-Kendi profilinle denemek için `profile.py` içindeki beceri listesini ve deneyim yılını değiştir.
+Aday profili repo kökündeki `profile.json` dosyasından okunur (ad, deneyim yılı, beceriler). Kendi profilinle denemek için örnek dosyayı kopyalayıp düzenle:
+
+```bash
+cp profile.example.json profile.json
+```
+
+Başka bir dosya kullanmak için yolunu `JOB_FIT_PROFILE` ortam değişkeniyle ver:
+
+```bash
+JOB_FIT_PROFILE=profiles/ayse.json uv run python -m job_fit_agent.graph
+```
+
+Profilin doğru okunduğunu görmek için: `uv run python -m job_fit_agent.profile`
 
 ### Claude Desktop'tan kullanmak (MCP)
 

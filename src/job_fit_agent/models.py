@@ -39,7 +39,7 @@ class JobPosting(BaseModel):
 class CandidateProfile(BaseModel):
     name: str
     skills: list[str]
-    years_experience: int
+    years_experience: float
 
 
 class SkillMatch(BaseModel):

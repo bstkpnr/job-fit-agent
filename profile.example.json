@@ -1,0 +1,12 @@
+{
+  "name": "Ad Soyad",
+  "years_experience": 3,
+  "skills": [
+    "Python",
+    "FastAPI",
+    "SQL",
+    "Docker",
+    "LLMs",
+    "RAG"
+  ]
+}
