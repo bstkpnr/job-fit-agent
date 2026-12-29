@@ -1,81 +1,29 @@
-from job_fit_agent.extract import extract, load_example
+import os
+from pathlib import Path
+
 from job_fit_agent.models import CandidateProfile
 
-my_profile = CandidateProfile(
-    name="Beste Tokpınar Boğa",
-    skills=[
-        # Mobil ve web
-        "React Native",
-        "ReactJS",
-        "TypeScript",
-        "JavaScript",
-        "Redux",
-        "Context API",
-        "HTML",
-        "CSS",
-        "SASS",
-        "Tailwind",
-        "Bootstrap",
-        "jQuery",
-        # Backend
-        "C#",
-        ".NET",
-        "SQL",
-        "Firebase",
-        "Node.js",
-        "Express",
-        "REST APIs",
-        "FastAPI",
-        "Microservices",
-        # Yapay zekâ (CV + Harcama Koçu ve RAG servisi)
-        "Python",
-        "RAG",
-        "Tool Calling",
-        "MCP",
-        "Prompt Engineering",
-        "Context Engineering",
-        "Embedding Models",
-        "Azure OpenAI",
-        "Claude",
-        "LLMs",
-        "AI Agents",
-        "Machine Learning",
-        "Predictive Modeling",
-        "LangGraph",
-        "LangChain",
-        "Structured Output", "Pydantic", "Vector Databases", "Qdrant", "Hybrid Search", "Streaming", "Prompt Caching",
-        "Evals", "Observability", "Langfuse", "Chunking", "Citations",
+# Repo kökü: src/job_fit_agent/profile.py -> iki klasör yukarı
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_PROFILE = ROOT / "profile.json"
 
-        # Entegrasyon ve alan bilgisi
-        "Bluetooth Low Energy",
-        "SDK Integration",
-        "KYC",
-        "Payment Systems",
-        # Araçlar
-        "Git",
-        "English (B2)",
-        "CI/CD",
-        "Azure DevOps",
-        "GitHub Actions",
-        "uv",
-        "Type Hints",
-    ],
-    years_experience=4,  # Ocak 2022 - bugün (staj hariç)
-)
+
+def load_profile(path: str | Path | None = None) -> CandidateProfile:
+    """Profili JSON dosyasından okur ve şemaya göre doğrular.
+
+    Sıra: verilen yol > JOB_FIT_PROFILE ortam değişkeni > repo kökündeki profile.json
+    """
+    path = Path(path or os.environ.get("JOB_FIT_PROFILE") or DEFAULT_PROFILE)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Profil dosyası bulunamadı: {path}. "
+            "profile.example.json dosyasını profile.json adıyla kopyalayıp düzenleyin."
+        )
+    return CandidateProfile.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+my_profile = load_profile()
 
 
 if __name__ == "__main__":
-    job_skills = extract(load_example()).required_skills
-
-    # Büyük/küçük harf farkı eşleşmeyi bozmasın diye hepsini küçük harfe çeviriyoruz
-    ilan = {s.lower() for s in job_skills}
-    ben = {s.lower() for s in my_profile.skills}
-
-    ortak = ilan & ben  # iki listede de olanlar
-    eksik = ilan - ben  # ilanda olup bende olmayanlar
-
-    print("İlan becerileri:", sorted(ilan))
-    print()
-    print(f"Ortak ({len(ortak)}):", sorted(ortak))
-    print()
-    print(f"Eksik ({len(eksik)}):", sorted(eksik))
+    print(f"{my_profile.name}: {my_profile.years_experience} yıl, {len(my_profile.skills)} beceri")
