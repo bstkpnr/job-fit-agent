@@ -20,3 +20,8 @@ jobs/*
 !jobs/example.txt
 reports/*
 .DS_Store
+
+# CV'ler ve CV'den üretilen profil kişisel veridir, repoya girmez
+*.pdf
+cv/
+profile.from_cv.json

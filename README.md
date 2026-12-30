@@ -49,6 +49,7 @@ LoRA                 → yok                      Adaylar LoRA ile ilgili değil
 | `plan.py` | Eksik becerilerden çalışma planı çıkarır |
 | `report.py` | Sonucu Markdown rapora çevirir |
 | `profile.py` | Aday profilini JSON dosyasından okur ve doğrular |
+| `cv.py` | CV'den (PDF) profil çıkarır: beceriler kanıtla kontrol edilir, deneyim yılı kodda hesaplanır |
 | `match.py` | `fastembed` ile becerileri anlamsal olarak eşleştirir |
 | `compare.py` | Embedding adaylarını LLM ile değerlendirir |
 | `eval_compare.py` | Karşılaştırma adımını golden set ile ölçer (doğruluk ve tutarlılık) |
@@ -104,6 +105,21 @@ JOB_FIT_PROFILE=profiles/ayse.json uv run python -m job_fit_agent.graph
 ```
 
 Profilin doğru okunduğunu görmek için: `uv run python -m job_fit_agent.profile`
+
+### CV'den profil üretmek
+
+Profili elle yazmak yerine CV'den de çıkarabilirsin:
+
+```bash
+uv run python -m job_fit_agent.cv cv.pdf                  # profile.from_cv.json yazar
+uv run python -m job_fit_agent.cv cv.pdf -o profile.json  # doğrudan profili günceller
+```
+
+- Claude CV'den becerileri ve iş deneyimlerini çıkarır. Her beceri için CV'den kısa bir alıntı ister; alıntısı CV'de bulunamayan beceri profile girmez ve ekrana yazılır.
+- Toplam deneyim yılını model değil kod hesaplar: stajlar sayılmaz, aynı anda yapılan işler bir kez sayılır, sonuç yarım yıla aşağı yuvarlanır.
+- Varsayılan çıktı `profile.from_cv.json`; mevcut `profile.json` ile karşılaştırıp istediğini al. CV'ler (`*.pdf`) ve bu dosya repoya girmez.
+
+Testler (API anahtarı gerekmez): `uv run pytest`
 
 ### Claude Desktop'tan kullanmak (MCP)
 
