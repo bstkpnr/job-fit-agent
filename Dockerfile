@@ -11,5 +11,5 @@ COPY profile.json ./profile.json
 RUN uv sync --frozen --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH"
-RUN python -c "import job_fit_agent.match"
+RUN python -c "from job_fit_agent.match import get_model; get_model()"
 CMD ["uvicorn", "job_fit_agent.api:app", "--host", "0.0.0.0", "--port", "8000"]
