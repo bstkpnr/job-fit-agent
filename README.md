@@ -164,7 +164,16 @@ Sunucuyu başlat:
 uv run --env-file .env uvicorn job_fit_agent.api:app
 ```
 
-`POST /analyze` gövdesinde `{"job_text": "..."}` alır (200–20.000 karakter), `X-API-Key` header'ı ister. Cevapta `job`, `comparison`, `plan`, `score` ve e-postaya konmaya hazır `markdown` alanları döner. Doküman ve deneme ekranı: http://127.0.0.1:8000/docs. Sunucunun ayakta olup olmadığını anahtarsız `GET /health` ile kontrol edebilirsin.
+`POST /analyze` gövdesinde `{"job_text": "..."}` alır (200–20.000 karakter), `X-API-Key` header'ı ister. İsteğe bağlı `profile` alanıyla analiz başka bir profille yapılır; gönderilmezse sunucudaki `profile.json` kullanılır:
+
+```json
+{
+  "job_text": "...",
+  "profile": {"name": "Ayşe Yılmaz", "years_experience": 2, "skills": ["Python", "SQL"]}
+}
+```
+
+Gelen profil sınırlıdır (en fazla 150 beceri, beceri adı en fazla 60 karakter, deneyim 0–60 yıl); kurala uymayan istek model çağrılmadan 422 ile döner. Cevapta `job`, `comparison`, `plan`, `score` ve e-postaya konmaya hazır `markdown` alanları döner. Doküman ve deneme ekranı: http://127.0.0.1:8000/docs. Sunucunun ayakta olup olmadığını anahtarsız `GET /health` ile kontrol edebilirsin.
 
 Endpoint düz `def` ile yazıldı, `async def` değil: analiz ~25 sn bloklayan bir çağrı; düz `def` ayrı bir thread'de çalıştığı için sunucu bu sırada başka isteklere cevap vermeye devam eder.
 
