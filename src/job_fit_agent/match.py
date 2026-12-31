@@ -10,10 +10,22 @@ from job_fit_agent.profile import my_profile
 # Claude Desktop'tan başlatıldığında farklı olabiliyor ve model yeniden iniyor.
 CACHE_DIR = Path.home() / ".cache" / "fastembed"
 
-model = TextEmbedding(
-    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-    cache_dir=str(CACHE_DIR),
-)
+_model: TextEmbedding | None = None
+
+
+def get_model() -> TextEmbedding:
+    """Embedding modelini ilk ihtiyaç anında yükler (import anında değil).
+
+    Böylece testler ve API modelsiz içe aktarılabiliyor; Docker imajı modeli
+    build sırasında get_model() çağırarak önceden indiriyor.
+    """
+    global _model
+    if _model is None:
+        _model = TextEmbedding(
+            "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+            cache_dir=str(CACHE_DIR),
+        )
+    return _model
 
 
 def cosine(a, b):
@@ -24,6 +36,7 @@ def match_skills(
     job_skills: list[str], my_skills: list[str]
 ) -> list[tuple[str, str, float]]:
     # Her listeyi tek seferde embed ediyoruz, tek tek göndermekten çok daha hızlı
+    model = get_model()
     job_vectors = list(model.embed(job_skills))
     my_vectors = list(model.embed(my_skills))
 
@@ -38,7 +51,7 @@ def match_skills(
 
 if __name__ == "__main__":
     # Görev 1: küçük deneme
-    tool, function, css = list(model.embed(["Tool Calling", "Function Calling", "CSS"]))
+    tool, function, css = list(get_model().embed(["Tool Calling", "Function Calling", "CSS"]))
     print(f"Tool Calling ~ Function Calling: {cosine(tool, function):.3f}")
     print(f"Tool Calling ~ CSS:              {cosine(tool, css):.3f}")
     print()

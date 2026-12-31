@@ -2,7 +2,7 @@ import numpy as np
 from langchain_anthropic import ChatAnthropic
 
 from job_fit_agent.extract import extract, load_example
-from job_fit_agent.match import cosine, model
+from job_fit_agent.match import cosine, get_model
 from job_fit_agent.models import CandidateProfile, SkillComparison
 from job_fit_agent.profile import my_profile
 
@@ -34,6 +34,7 @@ def top_candidates(
     job_skills: list[str], my_skills: list[str], k: int = 3
 ) -> list[tuple[str, list[str]]]:
     # Her listeyi tek seferde embed ediyoruz
+    model = get_model()
     job_vectors = list(model.embed(job_skills))
     my_vectors = list(model.embed(my_skills))
 
